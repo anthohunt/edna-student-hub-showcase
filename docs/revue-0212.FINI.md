@@ -1,7 +1,7 @@
 # Revue 02/12/2026 — edna-student-hub-showcase : terminé
 
 - Branche : https://github.com/anthohunt/edna-student-hub-showcase/tree/revue-0212
-- Run CI vert (tests + contrôles du dépôt + liens externes) : https://github.com/anthohunt/edna-student-hub-showcase/actions/runs/46907283444
+- Run CI vert (tests + contrôles du dépôt + liens externes) : https://github.com/anthohunt/edna-student-hub-showcase/actions/runs/46907567045
 - Audit complet (40 critiques, 7 Haute, 15 Moyenne, 18 Basse) : [docs/audit-0212.md](audit-0212.md)
 - `main` n'a pas été touchée ; aucun réglage GitHub n'a été modifié ; la branche `refonte` n'a pas été touchée.
 
