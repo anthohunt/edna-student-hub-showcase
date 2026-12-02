@@ -1,57 +1,58 @@
 **English** · [Français](README.fr.md)
 
-**Anthony Hunt** · [Project page on ingevision.cloud](https://ingevision.cloud/?lang=en&p=edna-student-hub) · [LinkedIn](https://www.linkedin.com/in/anthony-hunt-3948a9196) · [GitHub profile](https://github.com/anthohunt)
-
-> Showcase repository: the code and data of this project are private; this README describes it.
-
 # eDNA Student Hub
 
-A web app for students and researchers working on environmental DNA: who works on what, at which stage of the protocol, and who to ask.
+**A shared map of environmental DNA methods, and of the researchers who use them.**
 
-![Home page: the six environments on a 3D globe](docs/screenshots/01-home.png)
+[Live test version](https://ingevision.cloud/edna/app/) · [Project page](https://ingevision.cloud/?lang=en&p=edna-student-hub) · [Author](#author)
+
+This repository is a showcase. It contains this description, a screen recording and an architecture diagram. The application code belongs to the client research lab and is private. In the app, the product is titled *eDNA Hub*.
+
+[![Screen recording: the home globe, the map opened on the labwork stage, a method sheet, the researcher filter, a forum question, then French and the light theme](docs/demo.webp)](https://ingevision.cloud/edna/app/)
+
+<details><summary>Same recording with the interface in French</summary>
+
+![Screen recording with the interface in French](docs/demo.fr.webp)
+
+</details>
+
+*Recorded on the test version on 17 November 2026. People and labs shown are fictional. The live version has since changed its home page header and menu.*
 
 ## The problem
 
-In research labs, PhD students work on environmental DNA (eDNA) from air, soil, water or ancient samples. Each one has their own methods, but nobody can see at a glance who uses what. The hub gathers methods, profiles, labs, discussions and seminars in one place, readable without an account. It is built for a client research lab, which will own the code.
+PhD students and researchers work on environmental DNA (eDNA) sampled from air, soil, water or ancient material. Each lab has its own methods, and nobody can see at a glance who uses which method at which stage of the protocol. The hub puts methods, people, labs, questions and seminars in one place that anyone can read without an account.
 
-## How it works
+## Using it
 
-- Every eDNA project follows six stages: ecological question, fieldwork, labwork, bioinformatics, reference database, stats and ecological analyses. Methods, members, questions and seminars are filed by stage and by environment (air, soil, freshwater, marine, microbiome, ancient DNA).
-- The map of methods is the centre of the app: six stations on a path; a click opens a stage into its groups, then into methods; each method has a sheet with its references and literature counts.
-- Visitors read everything; students request access, a lab manager accepts it from their alerts, then the student completes a profile (environments, tools from the map, publications by DOI or imported from ORCID).
-- Members propose methods and ask questions; lab managers validate and publish. A monthly update (news, seminar, literature counts from OpenAlex) is run from an admin console.
-- The app was built with my web app pipeline: design with the client on an interactive mockup, then five milestones, each one checked by an independent verifier on the deployed app.
+- **Map of methods.** Six stages, from the ecological question to the statistics. A click opens a stage, then a group of methods, then a method sheet with its reference papers.
+- **Filters.** By environment (air, soil, freshwater, marine, microbiome, ancient DNA), by researcher or by lab.
+- **People and labs.** A directory of researchers with the methods they use, and a page per lab.
+- **Forum and seminars.** Questions filed by stage; monthly seminars, with a calendar file to download.
+- **Accounts.** Reading needs no account. A student requests access and a lab manager accepts it; members propose methods and managers validate them.
+- **Admin console.** News, seminars, roles and rights, spreadsheet import, and a monthly count of published articles per method from OpenAlex.
 
-## What is built
+## Architecture
 
-Version 1, online as a test version since 10 November 2026, waiting for the client's feedback.
+![Architecture: the browser loads the web app from the VPS, reads and writes the Supabase database according to the user's role, imports publications from ORCID and Crossref and counts articles on OpenAlex; outgoing emails wait in a queue](docs/architecture.svg)
 
-- 5 milestones out of 5, 87 user stories: home and access requests; map, method sheets and search; people, labs and account; forum and seminars; admin console, emails and acceptance run.
-- Map of 58 methods, imported from the client's spreadsheet, with a 3D view and a version without 3D.
-- Admin console: news, seminars, roles and rights, text editing, spreadsheet import, monthly update, OpenAlex and ORCID.
-- English and French, dark and light theme, usable on a phone (checked at 1280, 390 and 360 px wide).
-- 89 automated tests; the rights matrix checked case by case (322 out of 322); seven acceptance scenarios played end to end.
-- Not active yet: outgoing emails (they are queued until the sending address is chosen).
+- **Front end.** A single-page app in React 19 and TypeScript, built with Vite, served as static files by nginx behind Traefik on a VPS.
+- **Data and rights.** Supabase (PostgreSQL, authentication, file storage), hosted in the EU. Access rules are enforced in the database with row-level security, so each role only reads and writes what it is allowed to.
+- **3D.** Three.js draws the home globe and the map of stages; a version without 3D is available.
+- **External sources.** ORCID and Crossref to import a researcher's publications by DOI; OpenAlex to count articles per method.
+- **Tests.** Unit tests with Vitest and end-to-end tests with Playwright, in the private repository.
 
-| Map: the six stages | Map: a stage opened into methods |
-|---|---|
-| ![Map of methods, six stages](docs/screenshots/02-map-stages.png) | ![Labwork stage opened into its method groups](docs/screenshots/03-map-labwork.png) |
+## My role
 
-| Method sheet | Seminars (names masked) |
-|---|---|
-| ![Method sheet with its references](docs/screenshots/04-method-sheet.png) | ![Seminars page, names replaced](docs/screenshots/05-seminars.png) |
+I designed the app with the lab on an interactive mockup, then built and deployed it in five milestones, each one checked on the deployed app before the next started.
 
-<img src="docs/screenshots/06-phone-home.png" alt="Home page on a phone" width="300">
+## Status and limits
 
-## What is public
+- **Version.** Test version online since 10 November 2026, not indexed by search engines, waiting for the lab's feedback.
+- **Emails.** Outgoing emails are queued and not sent until the lab chooses a sending address.
+- **Code.** Private: this repository cannot be built or run.
 
-This page and the test version of the app: https://ingevision.cloud/edna/app/ . The code belongs to the client lab and stays private. In the screenshots above, the names of the lab and of people are masked.
+## Author
 
-## Tech stack
+**Anthony Hunt**, AI engineer in Albi, France · [ingevision.cloud](https://ingevision.cloud/?lang=en&p=edna-student-hub) · [LinkedIn](https://www.linkedin.com/in/anthony-hunt-3948a9196) · [GitHub](https://github.com/anthohunt)
 
-- React 19, TypeScript, Vite, React Router
-- Three.js for the 3D globe and the map
-- Supabase (PostgreSQL, authentication, row-level security, storage), hosted in the EU
-- ORCID, Crossref and OpenAlex as data sources
-- Vitest and Playwright for the tests
-- Static hosting behind nginx and Traefik
+Texts, recording and diagram: all rights reserved, see [LICENSE](LICENSE).
