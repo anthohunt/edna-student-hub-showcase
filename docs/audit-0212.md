@@ -1,0 +1,72 @@
+# Audit de la vitrine edna-student-hub-showcase
+
+Date : 02/12/2026 — branche relue : `revue-0212` (commit `dcb38ce`), comparée à `main` et `refonte` sur GitHub.
+
+Limites de l'audit : depuis l'environnement d'audit, l'hôte Supabase de la démo est bloqué par le proxy (`ERR_TUNNEL_CONNECTION_FAILED`), donc les données en ligne (noms de personnes ou de labo) n'ont pas pu être vues ; les liens LinkedIn et `github.com/anthohunt` sont aussi bloqués par le proxy et n'ont pas pu être testés. Les captures de l'audit (`audit/*.png`) sont restées dans l'environnement de travail et ne sont pas publiées.
+
+## 1. Données privées et fichiers personnels
+
+- A1 [Haute] Un fichier de configuration d'agent personnel est publié sur une branche publique : mode `bypassPermissions`, droits Bash/Write/Edit sans restriction, identité et e-mail git — `.claude/settings.json:3-19` ; `gh api repos/anthohunt/edna-student-hub-showcase/compare/main...revue-0212` → seul fichier : `.claude/settings.json` — supprimer la branche distante `revue-0212` (ou le fichier), ajouter `.claude/` à un `.gitignore`.
+- A2 [Moyenne] Les liens de deux vidéos Google Drive restent lisibles dans l'historique public de la branche `refonte`, alors qu'ils ont été retirés ensuite — `gh api repos/anthohunt/edna-student-hub-showcase/commits/dd1a99e` (lignes `-...drive.google.com/file/d/...`) et commit `09aac36` — vérifier que les fichiers Drive sont privés ou supprimés ; réécrire l'historique de `refonte` avant toute fusion.
+- A3 [Moyenne] Masquage incomplet dans la capture des séminaires : l'avatar du labo affiche une initiale qui ne correspond pas au libellé « Lab A », reste probable du vrai nom — `docs/screenshots/05-seminars.png` (pastille ronde à gauche de « Lab A · France », vers x=203-235, y=213-241) — refaire la capture à partir d'un jeu de données entièrement fictif (initiale comprise).
+- A4 [Moyenne] Le masquage par libellés génériques (« Organiser 1 », « Organiser 2 », « Lab A », « December technical seminar: topic announced in the monthly update ») donne l'air d'une maquette vide et ne dit pas si c'est retouché ou fictif — `docs/screenshots/05-seminars.png` ; `README.md:40-42` (« names masked ») — peupler une instance de démo avec des personnes et labos fictifs crédibles et l'écrire (« données fictives »), comme le fait déjà `refonte` (« People and labs shown are fictional »).
+- A5 [Basse] Commits non signés et e-mail professionnel en clair comme auteur — `gh api .../commits --jq '.[0].commit.verification'` → `"reason":"unsigned"` ; `git log --format='%ae'` — signer les commits (SSH/GPG) pour le badge « Verified » ; l'e-mail public est acceptable s'il est voulu.
+
+## 2. Cohérence entre le README et la démo en ligne
+
+- A6 [Haute] Les captures montrent une ancienne version : la démo en ligne a un autre en-tête (logo ovale « Tools and methods »), une autre accroche (« Environmental DNA tools and methods, gathered by the community » contre « A community network for environmental DNA »), un autre menu (plus de « Laboratories », ajout de « Resources » et « Contact us ») ; `index.html` modifié le 21/11, après les captures du 10/11 — `docs/screenshots/01-home.png` contre `audit/home-1280.png` ; `curl -sI https://ingevision.cloud/edna/app/` → `last-modified: Sat, 21 Nov 2026` — refaire toutes les captures sur la version en ligne et dater la version décrite.
+- A7 [Haute] Le nom change selon l'endroit : dépôt et README « eDNA Student Hub », appli « eDNA Hub — Tools and methods », onglet « eDNA Hub » — `README.md:7` ; titre HTML `<title>eDNA Hub</title>` ; `audit/home-1280.png` — choisir un seul nom et l'appliquer au dépôt, au README, à la fiche et à l'appli.
+- A8 [Haute] La branche `refonte` (README resserré, schéma d'architecture, démo animée) n'est pas fusionnée depuis le 18/11 : la page d'accueil du dépôt montre l'ancien README — `gh api .../compare/main...refonte` → `ahead_by: 5`, 12 fichiers — fusionner `refonte` dans `main` (après nettoyage A2) ou la supprimer.
+- A9 [Moyenne] Interface en anglais mais adresses en français (`/carte`, `/annuaire`, `/seminaires`, `/ressources`) ; `/edna/app/map` affiche l'accueil sans page 404 — script `nav.js` (clic sur « Map » → `.../edna/app/carte`) ; `audit/map-1280.png` montre l'accueil — router des chemins neutres ou traduits et ajouter une page « introuvable ».
+- A10 [Moyenne] Mélange FR/EN dans la démo en anglais : les filtres de milieux de l'annuaire sont « air, sol, douce, marin, micro, ancien » — `audit/nav-Directory-1280.png` — passer ces libellés par les traductions.
+- A11 [Moyenne] Fautes d'anglais visibles dans la démo : « 0 person · 0 affiliation », « 0 seminar », « No coming seminar », « Free open to join, no subscription », « DESIGN AND BUILD : » (espace avant les deux-points) — `audit/report.json` (textes de `/annuaire`, `/seminaires`, accueil) — gérer les pluriels (`Intl.PluralRules`), « No upcoming seminar », « Free to join », supprimer l'espace.
+- A12 [Basse] Si la base est injoignable, l'appli n'affiche aucune erreur : elle montre « 0 person », « No news yet », une moitié d'accueil vide, ce qui ressemble à un site abandonné — script `fail.js` → seul échec : `*.supabase.co net::ERR_TUNNEL_CONNECTION_FAILED` ; `audit/home-1280.png` — afficher un état « données indisponibles, réessayer ».
+- A13 [Basse] La démo n'a ni meta description ni image Open Graph (lien partagé sans aperçu) et est en `noindex`, ce que le README ne dit pas — `curl -s https://ingevision.cloud/edna/app/` (seulement `<title>eDNA Hub</title>`) ; en-tête `x-robots-tag: noindex, nofollow` — ajouter `og:title`, `og:description`, `og:image` et préciser « version de test non indexée ».
+
+## 3. Contenu et qualité des captures
+
+- A14 [Haute] Les captures montrent une plateforme vide qui contredit la promesse de « réseau communautaire » : « 1 lab, 0 researchers, 1 seminar, 1 discussion », « Nobody has added it to their profile yet », « No discussion on this method's stage yet » — `docs/screenshots/01-home.png`, `04-method-sheet.png`, `06-phone-home.png` — capturer une instance remplie de données fictives (profils, discussions, séminaires).
+- A15 [Moyenne] Chiffres incohérents entre captures : le globe totalise 16 méthodes (Soil 6, Marine 4, Air 2, Freshwater 4 ; Microbiome et Ancient DNA sans compteur) alors que la carte en annonce 58 ; sur la carte, les étapes 4, 5 et 6 n'ont aucune méthode (19+18+21=58) — `01-home.png`, `02-map-stages.png` ; `README.md:30` — expliquer (méthodes non classées par milieu, étapes à compléter) ou compléter les données avant capture.
+- A16 [Moyenne] La capture téléphone dément « usable on a phone » : étiquettes du globe qui débordent et se chevauchent, bouton « Feedback » posé sur le texte — `docs/screenshots/06-phone-home.png` ; `README.md:32` — corriger la mise en page mobile ou choisir un écran propre.
+- A17 [Basse] Défauts d'interface sur toutes les captures bureau : champ de recherche tronqué (« Methods, people »), bouton « Feedback » flottant en bas à droite, texte coupé en bas de `01-home.png` — `docs/screenshots/01-home.png` à `05-seminars.png` — élargir le champ, masquer le bouton pour les captures, cadrer sans coupe.
+- A18 [Basse] Classement métier discutable visible d'un spécialiste : « DNA metabarcoding » rangé sous « Ecological question › Approaches » — `docs/screenshots/04-method-sheet.png` (fil d'Ariane) — valider la taxonomie avec le client ou choisir une fiche moins ambiguë.
+- A19 [Basse] Images lourdes : 1,52 Mo de PNG, dont 512 Ko pour `01-home.png` ; en WebP qualité 85 : 349 Ko (−77 %) — `ls -l docs/screenshots` ; conversion PIL de l'audit — compresser (WebP ou `pngquant`) et donner `width` aux images.
+- A20 [Basse] Captures en 1440×900 alors que le README dit avoir contrôlé 1280, 390 et 360 px, et aucune capture en thème clair ni en français alors que les deux sont mis en avant — `file docs/screenshots/*.png` ; `README.md:32` — ajouter une capture claire et une en français (ou un GIF de bascule).
+
+## 4. README : structure, preuves, rédaction
+
+- A21 [Haute] Le lien de démo est enfoui ligne 48, en URL brute, dans « What is public » ; pas de bouton « Live demo » en tête ; le champ « Website » du dépôt pointe vers la fiche et non vers la démo — `README.md:48` ; `gh api repos/anthohunt/edna-student-hub-showcase --jq .homepage` — mettre « Live demo · Project page » juste sous le titre, et la démo en homepage ou dans la description.
+- A22 [Haute] Chiffres non prouvés dans le dépôt : « 87 user stories », « 89 automated tests », « 322 out of 322 », « seven acceptance scenarios », « checked by an independent verifier » — `README.md:23,29,33` ; aucun rapport, badge ni extrait dans l'arborescence — publier une preuve anonymisée (capture du rapport Vitest/Playwright, tableau de la matrice des droits, `docs/verification.md`), sinon retirer les chiffres.
+- A23 [Moyenne] Rien pour un développeur : ni schéma d'architecture (il existe sur `refonte`), ni rôle exact de l'auteur (seul ? durée ? ce qui a été conçu vs délégué), ni choix techniques, ni limites autres que les e-mails — `README.md:50-57` (simple liste de technologies) — ajouter « Architecture », « My role », « Technical choices », « Limits ».
+- A24 [Moyenne] Ordre de lecture inversé : barre auteur et avertissement avant le titre H1 (ligne 7), accroche ensuite — `README.md:1-9` — ordre : titre, phrase d'accroche, liens démo/fiche, visuel ; auteur et contact en pied de page.
+- A25 [Moyenne] Jargon non expliqué : « my web app pipeline », « independent verifier », « acceptance run », « literature counts », « rights matrix » — `README.md:22-23,29,33` — définir chaque terme en une demi-phrase ou lier une page explicative.
+- A26 [Basse] Contradiction sur la propriété du code : « which will own the code » puis « The code belongs to the client lab » — `README.md:15` et `README.md:48` (idem `README.fr.md:15,50`) — choisir une formulation.
+- A27 [Basse] Typographie : espace avant le point après l'URL — `README.md:48` (« app/ . »), `README.fr.md:50` — remplacer par un lien Markdown `[démo](...)`.
+- A28 [Basse] Versions non symétriques : la phrase sur la langue des captures n'existe qu'en français — `README.fr.md:46`, absente de `README.md` — ajouter l'équivalent anglais (« The app is also available in French »).
+- A29 [Basse] Anglicismes et registre familier dans la version française : « web app », « ma pipeline », « hub », « appli » — `README.fr.md:9,20,23,50` — « application web », « ma chaîne de fabrication », « plateforme », « application ».
+- A30 [Basse] Pas d'appel à l'action ni de contact direct (e-mail, « disponible pour des missions ») alors que c'est une vitrine commerciale — `README.md:3` (liens seulement) — ajouter une ligne « Contact / Hire me » en pied de page.
+
+## 5. Métadonnées GitHub
+
+- A31 [Moyenne] Aucune licence ni mention de droits pour les textes et captures — `gh api repos/anthohunt/edna-student-hub-showcase --jq .license` → `null` — ajouter `LICENSE` (ex. « All rights reserved » ou CC BY-NC pour le contenu) et une ligne dans le README.
+- A32 [Moyenne] Aucune release ni tag alors que le README parle de « Version 1 » — `gh api .../releases` → `[]` ; `.../tags` → `[]` — créer `v1.0` avec notes et captures (et `v1.1` pour la refonte en ligne).
+- A33 [Basse] Topics trop maigres pour être trouvé : `environmental-dna`, `showcase`, `web-app` — `gh api .../topics` — ajouter `react`, `typescript`, `supabase`, `threejs`, `bioinformatics`, `edna`, `portfolio`.
+- A34 [Basse] Issues désactivées sans autre canal indiqué pour signaler un lien mort ou poser une question — `gh api ... --jq .has_issues` → `false` — activer les issues ou indiquer le contact dans le README.
+
+## 6. Historique et branches
+
+- A35 [Moyenne] Branches de travail publiques et message interne : `revue-0212` (« Session settings for the 02/12 review », date ambiguë, ne concerne pas le projet) et `refonte` — `gh api .../branches` → `main, refonte, revue-0212` ; `git log --oneline` — supprimer les branches de travail une fois fusionnées, ne jamais pousser de réglages de session.
+- A36 [Basse] Messages de commit en deux langues (« Vitrine : … », « README : … » vs « Demo: … », « Architecture diagram … ») et un seul gros commit sur `main` — `gh api ".../commits?sha=refonte"` — fixer une langue et une convention (ex. `docs: …`).
+- A37 [Basse] Dépôt de 8,2 Mo pour 1,5 Mo de fichiers : binaires (GIF puis WebP) ajoutés puis remplacés dans l'historique — `gh api ... --jq .size` → `8224` ; commit `09aac36` (`demo.gif` → `demo.webp`) — regrouper (squash) les commits de `refonte` avant fusion.
+
+## 7. Outillage et crédibilité technique
+
+- A38 [Moyenne] Aucune CI pour vérifier la vitrine elle-même (liens, images, poids, Markdown) : pas de dossier `.github/` — `ls -a` à la racine — ajouter un workflow (lychee pour les liens, markdownlint, contrôle de taille d'image) et son badge.
+- A39 [Basse] Aucun élément technique vérifiable : ni extrait de code anonymisé, ni schéma de données, ni exemple de règle RLS ou de test — arborescence : `README.md`, `README.fr.md`, `docs/screenshots/*.png` seulement — publier un extrait représentatif autorisé par le client (ex. un test de la matrice des droits).
+- A40 [Basse] En retrait des vitrines de code fermé réputées : [warpdotdev/Warp](https://github.com/warpdotdev/Warp) ouvre sur un grand visuel cliquable puis une barre de liens (Website · Code · …), [obsidianmd/obsidian-releases](https://github.com/obsidianmd/obsidian-releases) explique dès la première phrase ce que contient le dépôt et où contribuer, [cursor/cursor](https://github.com/cursor/cursor) renvoie clairement vers le site et le forum ; voir aussi [awesome-readme](https://github.com/matiassingers/awesome-readme) — `README.md:1-11` — reprendre ce schéma : visuel cliquable vers la démo, barre de liens, phrase « ce dépôt contient / ne contient pas », canal de contact.
+
+## Ce qui va bien
+
+- README bilingue complet (EN et FR liés entre eux), écrit en phrases courtes, avec un vrai problème, un public et un fonctionnement décrits.
+- Captures soignées et cohérentes avec leur légende (globe, carte, fiche avec DOI réels, séminaires, mobile), avec textes alternatifs ; tous les liens testés répondent (fiche EN et FR, démo, 6 images en `raw.githubusercontent.com`).
+- Démo en ligne réellement accessible, bien servie (HSTS, CSP `frame-ancestors`, `nosniff`, `Permissions-Policy`), sans débordement horizontal à 1280 ni 390 px, et la mention « code privé » est honnête et visible.
