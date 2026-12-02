@@ -1,0 +1,32 @@
+name: Showcase checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests and repository checks
+        run: node --test test/*.test.mjs
+      - name: Repository checks (readable report)
+        run: node scripts/check-showcase.mjs
+
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check external links in both READMEs
+        uses: lycheeverse/lychee-action@v2
+        with:
+          # LinkedIn answers 999 to automated clients.
+          args: --no-progress --exclude 'linkedin\.com' README.md README.fr.md
+          fail: true
